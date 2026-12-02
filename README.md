@@ -1,4 +1,28 @@
-#  Car Price Prediction
+# 🚗 Car Price Prediction
+### End-to-End Machine Learning Web Application
+
+<p align="center">
+  <strong>AI-Powered Used Ford Car Price Prediction</strong>
+  <br>
+  A Machine Learning application that predicts the selling price of used Ford cars based on their specifications.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Machine%20Learning-Linear%20Regression-orange?style=for-the-badge&logo=scikitlearn&logoColor=white"/>
+  <img src="https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white"/>
+  <img src="https://img.shields.io/badge/HTML5-Frontend-E34F26?style=for-the-badge&logo=html5&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Docker-Containerization-2496ED?style=for-the-badge&logo=docker&logoColor=white"/>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/GitHub-Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Render-Deployed-46E3B7?style=flat-square&logo=render&logoColor=black"/>
+  <img src="https://img.shields.io/badge/Vercel-Deployed-black?style=flat-square&logo=vercel&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Pytest-Testing-0A9EDC?style=flat-square&logo=pytest&logoColor=white"/>
+</p>
+
+---
 
 A Machine Learning-powered web application that predicts the selling price of a used Ford car based on its features, including manufacturing year, mileage, engine size, transmission, fuel type, and more.
 
@@ -6,12 +30,23 @@ The project uses **Linear Regression with a Scikit-learn preprocessing pipeline*
 
 ---
 
-##  Live Demo
+## 🌐 Live Demo
 
-- **Frontend:** https://car-price-prediction-frontend.vercel.app
-- **Backend API:** https://car-price-prediction-api-j4oz.onrender.com
-- **API Documentation (Swagger):** https://car-price-prediction-api-j4oz.onrender.com/docs
-- **GitHub Repository:** https://github.com/sakshiii132/Car-Price-Prediction
+<p align="center">
+
+**🚀 Frontend:**  
+https://car-price-prediction-frontend.vercel.app
+
+**⚙️ Backend API:**  
+https://car-price-prediction-api-j4oz.onrender.com
+
+**📖 API Documentation (Swagger):**  
+https://car-price-prediction-api-j4oz.onrender.com/docs
+
+**📂 GitHub Repository:**  
+https://github.com/sakshiii132/Car-Price-Prediction
+
+</p>
 
 ---
 
@@ -23,7 +58,7 @@ This project uses Machine Learning to estimate the selling price of a used Ford 
 
 Users can enter car details through a web interface and receive a predicted price from the trained ML model.
 
-### Features
+### ✨ Features
 
 - Predict used Ford car prices using Machine Learning.
 - Input multiple vehicle specifications.
@@ -38,6 +73,49 @@ Users can enter car details through a web interface and receive a predicted pric
 ---
 
 ## 🛠️ Technology Stack
+
+### 💻 Programming Language
+
+<p align="left">
+  <img src="https://skillicons.dev/icons?i=python" height="50"/>
+</p>
+
+### 📊 Data Science and Machine Learning
+
+<p align="left">
+  <img src="https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white"/>
+  <img src="https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Scikit--Learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Linear%20Regression-ML-orange?style=for-the-badge"/>
+  <img src="https://img.shields.io/badge/Joblib%20%7C%20Pickle-Model%20Serialization-2C3E50?style=for-the-badge"/>
+</p>
+
+### ⚙️ Backend Development
+
+<p align="left">
+  <img src="https://skillicons.dev/icons?i=fastapi,python"/>
+  <img src="https://img.shields.io/badge/Pydantic-Validation-E92063?style=for-the-badge&logo=pydantic&logoColor=white"/>
+</p>
+
+### 🎨 Frontend Development
+
+<p align="left">
+  <img src="https://skillicons.dev/icons?i=html,css,js"/>
+</p>
+
+### 🐳 DevOps and Deployment
+
+<p align="left">
+  <img src="https://skillicons.dev/icons?i=docker,git,github,githubactions"/>
+  <img src="https://img.shields.io/badge/Pytest-Testing-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white"/>
+</p>
+
+### ☁️ Cloud and Hosting
+
+<p align="left">
+  <img src="https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=black"/>
+  <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white"/>
+</p>
 
 | Technology | Purpose |
 |---|---|
@@ -479,14 +557,18 @@ Some potential improvements for the project:
 
 ## 👩‍💻 Author
 
-**Sakshi Parab**
-
-GitHub: https://github.com/sakshiii132
+<p align="center">
+  <strong>Sakshi Parab</strong>
+  <br>
+  <a href="https://github.com/sakshiii132">GitHub Profile</a>
+</p>
 
 ---
 
 ## ⭐ Support
 
-If you find this project useful, consider giving the repository a star on GitHub!
-
-Thank you for checking out the Car Price Prediction project.
+<p align="center">
+  If you find this project useful, consider giving the repository a star on GitHub!
+  <br><br>
+  <strong>Thank you for checking out the Car Price Prediction project.</strong>
+</p>
