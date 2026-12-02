@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ford Price Intelligence | AI used car valuation</title>
+<meta name="description" content="Estimate the value of your used Ford with a machine learning model trained on real listings.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141414'/%3E%3Cpath d='M14 40l6-12h24l6 12' fill='none' stroke='%23c9a96e' stroke-width='3' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='42' r='4' fill='%23c9a96e'/%3E%3Ccircle cx='42' cy='42' r='4' fill='%23c9a96e'/%3E%3C/svg%3E">
+
+<style>
+/* ==========================================================
+   DESIGN TOKENS
+   ========================================================== */
+:root {
+  --bg:        #121212;   /* page base */
+  --bg-alt:    #181818;   /* alternate sections */
+  --surface:   #1e1e1e;   /* cards */
+  --surface-2: #262626;   /* inputs */
+  --line:      #333230;   /* borders */
+  --text:      #f5f3ef;
+  --text-dim:  #aaa59c;
+  --gold:      #c9a96e;   /* champagne */
+  --gold-soft: #e3cfa3;
+  --gold-deep: #9c8049;
+  --danger:    #e58a7b;
+
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans:  "Avenir Next", "Segoe UI", Inter, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --wrap: 1160px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+img, svg { max-width: 100%; display: block; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.12; margin: 0; letter-spacing: -.01em; }
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
+
+.wrap { width: min(100% - 2.5rem, var(--wrap)); margin-inline: auto; }
+section { padding: clamp(4rem, 9vw, 7rem) 0; }
+.section-head { max-width: 560px; margin-bottom: 3rem; }
+.section-head h2 { font-size: clamp(1.9rem, 4vw, 2.7rem); }
+.section-head p { color: var(--text-dim); margin-top: .9rem; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: 1rem; top: -4rem; z-index: 100;
+  background: var(--gold); color: #1a1409; padding: .6rem 1rem; border-radius: var(--radius-sm);
+  transition: top .2s;
+}
+.skip-link:focus { top: 1rem; }
+
+/* ==========================================================
+   BUTTONS
+   ========================================================== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
+  font: inherit; font-weight: 600; font-size: .98rem;
+  padding: .95rem 1.7rem; border-radius: 999px; border: 1px solid transparent;
+  cursor: pointer; text-decoration: none;
+  transition: transform .25s var(--ease), background .25s, border-color .25s, box-shadow .25s;
+}
+.btn-gold { background: var(--gold); color: #1a1409; }
+.btn-gold:hover { background: var(--gold-soft); transform: translateY(-2px); box-shadow: 0 10px 28px -10px rgba(201,169,110,.55); }
+.btn-ghost { background: transparent; color: var(--text); border-color: var(--line); }
+.btn-ghost:hover { border-color: var(--gold); color: var(--gold-soft); }
+.btn[disabled] { opacity: .75; cursor: progress; transform: none; box-shadow: none; }
+
+/* ==========================================================
+   NAV
+   ========================================================== */
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(18,18,18,.82); backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.nav-inner { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+.brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; font-family: var(--serif); font-size: 1.15rem; }
+.brand-mark { width: 30px; height: 30px; }
+.nav-links { display: flex; gap: 2rem; list-style: none; margin: 0; padding: 0; }
+.nav-links a { text-decoration: none; color: var(--text-dim); font-size: .92rem; transition: color .2s; }
+.nav-links a:hover { color: var(--text); }
+
+/* ==========================================================
+   HERO
+   ========================================================== */
+.hero { padding: clamp(3rem, 7vw, 5.5rem) 0 clamp(3rem, 7vw, 5rem); position: relative; overflow: hidden; }
+.hero::before { /* faint spotlight behind the car */
+  content: ""; position: absolute; right: -10%; top: 5%; width: 70%; height: 90%;
+  background: radial-gradient(closest-side, rgba(201,169,110,.10), transparent 70%);
+  pointer-events: none;
+}
+.hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 3rem; align-items: center; position: relative; }
+.hero h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); font-weight: 400; }
+.hero-lead { color: var(--text-dim); font-size: 1.12rem; max-width: 30em; margin: 1.6rem 0 2.2rem; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.trust { list-style: none; margin: 2.6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .6rem 1.6rem; color: var(--text-dim); font-size: .88rem; }
+.trust li { display: flex; align-items: center; gap: .55rem; }
+.trust svg { width: 16px; height: 16px; color: var(--gold); flex: none; }
+
+.hero-visual { position: relative; }
+.car-draw path, .car-draw circle, .car-draw line { vector-effect: non-scaling-stroke; }
+.car-body { stroke-dasharray: 2400; stroke-dashoffset: 2400; animation: draw 2.6s var(--ease) .2s forwards; }
+.car-detail { opacity: 0; animation: fade 1s ease 1.8s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fade { to { opacity: 1; } }
+.wheel-spin { transform-box: fill-box; transform-origin: center; animation: spin 14s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hero-caption { text-align: center; color: var(--text-dim); font-size: .8rem; margin-top: .8rem; }
+
+/* ==========================================================
+   FORM
+   ========================================================== */
+.estimate { background: var(--bg-alt); border-block: 1px solid var(--line); }
+.estimate-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+.estimate-intro { position: sticky; top: 110px; }
+.estimate-intro h2 { font-size: clamp(1.9rem, 4vw, 2.7rem); }
+.estimate-intro p { color: var(--text-dim); margin-top: 1rem; max-width: 26em; }
+.estimate-note { margin-top: 2rem; padding-left: 1rem; border-left: 2px solid var(--gold-deep); font-size: .88rem; }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: clamp(1.4rem, 3.5vw, 2.4rem);
+}
+fieldset { border: 0; padding: 0; margin: 0 0 2rem; min-width: 0; }
+legend { font-family: var(--serif); font-size: 1.25rem; padding: 0; margin-bottom: 1.1rem; color: var(--gold-soft); }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem 1.1rem; }
+.field { display: flex; flex-direction: column; min-width: 0; }
+.field label { font-size: .88rem; font-weight: 600; margin-bottom: .45rem; }
+.field input, .field select {
+  font: inherit; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: .8rem .95rem; width: 100%; min-height: 48px;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.field select { appearance: none; padding-right: 2.4rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23c9a96e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .95rem center; }
+.field input::placeholder { color: #6d6962; }
+.field input:hover, .field select:hover { border-color: #4a4843; }
+.field input:focus, .field select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,169,110,.18); }
+.field select option { background: #222; color: var(--text); }
+.hint { font-size: .78rem; color: var(--text-dim); margin-top: .4rem; }
+.field.invalid input, .field.invalid select { border-color: var(--danger); }
+.field-error { font-size: .78rem; color: var(--danger); margin-top: .4rem; min-height: 0; }
+.field-error:empty { display: none; }
+input[type=number] { -moz-appearance: textfield; }
+input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.form-actions { margin-top: .5rem; }
+.form-actions .btn { width: 100%; padding-block: 1.05rem; }
+.spinner {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid rgba(26,20,9,.25); border-top-color: #1a1409;
+  animation: spin 0.8s linear infinite; display: none;
+}
+.is-loading .spinner { display: inline-block; }
+
+.alert {
+  display: none; margin-bottom: 1.4rem; padding: .95rem 1.1rem;
+  border: 1px solid rgba(229,138,123,.45); background: rgba(229,138,123,.08);
+  border-radius: var(--radius-sm); font-size: .92rem;
+}
+.alert.show { display: block; }
+.alert strong { display: block; margin-bottom: .15rem; color: var(--danger); }
+
+/* ==========================================================
+   RESULT
+   ========================================================== */
+.result { display: none; }
+.result.show { display: block; animation: rise .7s var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.result-card {
+  border: 1px solid var(--gold-deep); border-radius: var(--radius);
+  background: linear-gradient(160deg, #232019, var(--surface) 55%);
+  padding: clamp(1.6rem, 4vw, 2.6rem);
+}
+.result-label { color: var(--text-dim); font-size: .92rem; }
+.result-price {
+  font-family: var(--serif); font-weight: 400; color: var(--gold-soft);
+  font-size: clamp(2.8rem, 8vw, 4.6rem); line-height: 1.05; margin: .35rem 0 .5rem;
+  font-variant-numeric: lining-nums;
+}
+.result-sub { color: var(--text-dim); font-size: .85rem; max-width: 34em; }
+.summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0; margin: 2rem 0; border-top: 1px solid var(--line); }
+.summary div { padding: .85rem 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; }
+.summary div:nth-child(odd) { padding-right: 1.4rem; }
+.summary div:nth-child(even) { padding-left: 1.4rem; border-left: 1px solid var(--line); }
+.summary dt { color: var(--text-dim); font-size: .9rem; }
+.summary dd { margin: 0; font-weight: 600; text-align: right; }
+
+/* ==========================================================
+   HOW IT WORKS
+   ========================================================== */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; counter-reset: step; }
+.step {
+  counter-increment: step; position: relative;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 2rem 1.7rem 1.9rem; transition: border-color .3s, transform .3s var(--ease);
+}
+.step:hover { border-color: var(--gold-deep); transform: translateY(-4px); }
+.step::before {
+  content: counter(step); font-family: var(--serif); font-size: 2.6rem; color: var(--gold); line-height: 1; display: block; margin-bottom: 1.2rem;
+}
+.step h3 { font-size: 1.3rem; margin-bottom: .6rem; }
+.step p { color: var(--text-dim); font-size: .95rem; }
+
+/* ==========================================================
+   TECHNOLOGY
+   ========================================================== */
+.tech { background: var(--bg-alt); border-block: 1px solid var(--line); }
+.tech-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--line); }
+.tech-item { padding: 1.5rem 1.5rem 1.5rem 0; border-bottom: 1px solid var(--line); }
+.tech-item h3 { font-size: 1.15rem; color: var(--gold-soft); margin-bottom: .35rem; }
+.tech-item p { color: var(--text-dim); font-size: .92rem; }
+
+/* ==========================================================
+   FOOTER
+   ========================================================== */
+footer { padding: 2.6rem 0; }
+.footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; align-items: baseline; }
+.footer-inner .brand { font-size: 1.05rem; }
+.footer-inner p { color: var(--text-dim); font-size: .85rem; max-width: 36em; }
+
+/* ==========================================================
+   RESPONSIVE
+   ========================================================== */
+@media (max-width: 960px) {
+  .hero-grid, .estimate-grid { grid-template-columns: 1fr; }
+  .hero-visual { order: -1; max-width: 640px; }
+  .estimate-intro { position: static; }
+  .steps, .tech-list { grid-template-columns: 1fr; }
+  .tech-item { padding-right: 0; }
+}
+@media (max-width: 640px) {
+  .nav-links { display: none; }
+  .fields { grid-template-columns: 1fr; }
+  .summary { grid-template-columns: 1fr; }
+  .summary div:nth-child(odd), .summary div:nth-child(even) { padding-inline: 0; border-left: 0; }
+  .hero-actions .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .car-body { stroke-dashoffset: 0; }
+  .car-detail { opacity: 1; }
+}
+</style>
+</head>
+
+<body>
+<a class="skip-link" href="#estimate">Skip to the estimate form</a>
+
+<!-- ============ NAV ============ -->
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Ford Price Intelligence, home">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#1e1e1e" stroke="#c9a96e" stroke-width="1.5"/>
+        <path d="M14 40l6-12h24l6 12" fill="none" stroke="#c9a96e" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="24" cy="42" r="4" fill="#c9a96e"/><circle cx="42" cy="42" r="4" fill="#c9a96e"/>
+      </svg>
+      Ford Price Intelligence
+    </a>
+    <nav aria-label="Primary">
+      <ul class="nav-links">
+        <li><a href="#estimate">Estimate</a></li>
+        <li><a href="#how-it-works">How it works</a></li>
+        <li><a href="#technology">Technology</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ============ HERO ============ -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div>
+        <h1 id="hero-title">Discover What Your Ford Is Really Worth.</h1>
+        <p class="hero-lead">
+          Ford Price Intelligence uses a machine learning model trained on used Ford listings to estimate
+          your car's market value from its model, age, mileage and specification, in seconds.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-gold" href="#estimate" id="cta-estimate">Estimate Your Car's Value</a>
+          <a class="btn btn-ghost" href="#how-it-works">See how it works</a>
+        </div>
+        <ul class="trust" aria-label="About the estimate">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>
+            Generated by a machine learning model
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+            Your details are used only for this estimate
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            An estimate, not a formal valuation
+          </li>
+        </ul>
+      </div>
+
+      <!-- Original inline SVG line illustration (no external image, loads instantly) -->
+      <figure class="hero-visual" style="margin:0">
+        <svg class="car-draw" viewBox="0 0 640 300" role="img" aria-label="Line illustration of a hatchback car in side view">
+          <defs>
+            <linearGradient id="road" x1="0" x2="1">
+              <stop offset="0" stop-color="#c9a96e" stop-opacity="0"/>
+              <stop offset=".5" stop-color="#c9a96e" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#c9a96e" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line x1="20" y1="252" x2="620" y2="252" stroke="url(#road)" stroke-width="1.5"/>
+          <!-- body -->
+          <path class="car-body" fill="none" stroke="#e3cfa3" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"
+            d="M70 232 L62 212 Q60 196 78 190 L148 178 Q172 120 222 104 Q262 94 330 94 Q392 94 428 112 Q462 128 480 170 L548 184 Q580 192 584 214 L580 232
+               M70 232 L114 232 M206 232 L444 232 M536 232 L580 232
+               M148 178 L480 170"/>
+          <g class="car-detail" fill="none" stroke="#c9a96e" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+            <!-- windows -->
+            <path d="M186 168 Q200 128 238 116 L300 112 L300 168 Z"/>
+            <path d="M312 112 L392 114 Q426 126 446 166 L312 168 Z"/>
+            <!-- door line, handle, lights -->
+            <path d="M306 112 L306 232"/>
+            <path d="M282 184 L298 184"/>
+            <path d="M66 204 L90 202"/>
+            <path d="M562 200 L580 204"/>
+            <!-- wheel arches -->
+            <path d="M114 232 A46 46 0 0 1 206 232"/>
+            <path d="M444 232 A46 46 0 0 1 536 232"/>
+          </g>
+          <!-- wheels -->
+          <g class="car-detail">
+            <g fill="#141414" stroke="#e3cfa3" stroke-width="2.2">
+              <circle cx="160" cy="232" r="34"/><circle cx="490" cy="232" r="34"/>
+            </g>
+            <g class="wheel-spin" fill="none" stroke="#c9a96e" stroke-width="1.6" stroke-linecap="round">
+              <circle cx="160" cy="232" r="9"/>
+              <path d="M160 223v-18M160 241v18M151 232h-18M169 232h18M153.6 225.6l-12.7-12.7M166.4 238.4l12.7 12.7M166.4 225.6l12.7-12.7M153.6 238.4l-12.7 12.7"/>
+            </g>
+            <g class="wheel-spin" fill="none" stroke="#c9a96e" stroke-width="1.6" stroke-linecap="round">
+              <circle cx="490" cy="232" r="9"/>
+              <path d="M490 223v-18M490 241v18M481 232h-18M499 232h18M483.6 225.6l-12.7-12.7M496.4 238.4l12.7 12.7M496.4 225.6l12.7-12.7M483.6 238.4l-12.7 12.7"/>
+            </g>
+          </g>
+        </svg>
+        <figcaption class="hero-caption">Illustrative graphic, not a specific vehicle.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ ESTIMATE FORM ============ -->
+  <section class="estimate" id="estimate" aria-labelledby="estimate-title">
+    <div class="wrap estimate-grid">
+      <div class="estimate-intro">
+        <h2 id="estimate-title">Tell us about your Ford.</h2>
+        <p>Fill in the details below. All fields are required, and you can type your own values for the numbers.</p>
+        <p class="estimate-note">Prices are shown in British pounds (£), the currency of the dataset the model was trained on.</p>
+      </div>
+
+      <div>
+        <!-- Form panel -->
+        <div class="panel" id="form-panel">
+          <div class="alert" id="form-alert" role="alert" aria-live="assertive">
+            <strong id="alert-title">Something went wrong</strong>
+            <span id="alert-message"></span>
+          </div>
+
+          <form id="predict-form" novalidate>
+            <fieldset>
+              <legend>Vehicle information</legend>
+              <div class="fields">
+                <div class="field">
+                  <label for="model">Car model</label>
+                  <select id="model" name="model" required aria-describedby="model-error">
+                    <option value="" disabled selected>Select a model</option>
+                  </select>
+                  <span class="field-error" id="model-error"></span>
+                </div>
+
+                <div class="field">
+                  <label for="year">Manufacturing year</label>
+                  <input id="year" name="year" type="number" inputmode="numeric" step="1" placeholder="e.g. 2018" required aria-describedby="year-hint year-error">
+                  <span class="hint" id="year-hint">Between 1990 and the current year.</span>
+                  <span class="field-error" id="year-error"></span>
+                </div>
+
+                <div class="field">
+                  <label for="mileage">Mileage</label>
+                  <input id="mileage" name="mileage" type="number" inputmode="numeric" step="1" placeholder="e.g. 45000" required aria-describedby="mileage-hint mileage-error">
+                  <span class="hint" id="mileage-hint">Total miles on the odometer.</span>
+                  <span class="field-error" id="mileage-error"></span>
+                </div>
+
+                <div class="field">
+                  <label for="engineSize">Engine size (litres)</label>
+                  <input id="engineSize" name="engineSize" type="number" inputmode="decimal" step="0.1" placeholder="e.g. 1.5" required aria-describedby="engine-hint engineSize-error">
+                  <span class="hint" id="engine-hint">Shown on the V5C or the engine bay, e.g. 1.0, 1.5, 2.0.</span>
+                  <span class="field-error" id="engineSize-error"></span>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Technical information</legend>
+              <div class="fields">
+                <div class="field">
+                  <label for="tax">Road tax (£ per year)</label>
+                  <input id="tax" name="tax" type="number" inputmode="numeric" step="1" placeholder="e.g. 150" required aria-describedby="tax-hint tax-error">
+                  <span class="hint" id="tax-hint">Annual tax amount. Enter 0 if exempt.</span>
+                  <span class="field-error" id="tax-error"></span>
+                </div>
+
+                <div class="field">
+                  <label for="mpg">Fuel economy (MPG)</label>
+                  <input id="mpg" name="mpg" type="number" inputmode="decimal" step="0.1" placeholder="e.g. 55" required aria-describedby="mpg-hint mpg-error">
+                  <span class="hint" id="mpg-hint">Miles per gallon, from the manufacturer figures.</span>
+                  <span class="field-error" id="mpg-error"></span>
+                </div>
+
+                <div class="field">
+                  <label for="transmission">Transmission</label>
+                  <select id="transmission" name="transmission" required aria-describedby="transmission-error">
+                    <option value="" disabled selected>Select transmission</option>
+                  </select>
+                  <span class="field-error" id="transmission-error"></span>
+                </div>
+
+                <div class="field">
+                  <label for="fuelType">Fuel type</label>
+                  <select id="fuelType" name="fuelType" required aria-describedby="fuelType-error">
+                    <option value="" disabled selected>Select fuel type</option>
+                  </select>
+                  <span class="field-error" id="fuelType-error"></span>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="form-actions">
+              <button class="btn btn-gold" type="submit" id="submit-btn">
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="submit-label">Predict Car Price</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Result card -->
+        <div class="result" id="result" aria-live="polite" tabindex="-1">
+          <div class="result-card">
+            <p class="result-label">Estimated value of your Ford</p>
+            <p class="result-price" id="result-price">£0</p>
+            <p class="result-sub">This is a model estimate based on the details you entered, not a formal valuation or a guaranteed sale price.</p>
+            <dl class="summary" id="result-summary"></dl>
+            <button class="btn btn-ghost" type="button" id="reset-btn">Calculate Another Estimate</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section id="how-it-works" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="how-title">How it works</h2>
+        <p>Three steps from details to estimate.</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <h3>Enter vehicle details</h3>
+          <p>Choose your model, fuel and transmission, then add the year, mileage, engine size, tax and MPG.</p>
+        </li>
+        <li class="step">
+          <h3>AI analyzes the information</h3>
+          <p>Your details are prepared by the same pipeline used in training and passed to the trained regression model.</p>
+        </li>
+        <li class="step">
+          <h3>Receive an estimated price</h3>
+          <p>The predicted value appears next to a summary of what you entered, ready to adjust and run again.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ TECHNOLOGY ============ -->
+  <section class="tech" id="technology" aria-labelledby="tech-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="tech-title">About the technology</h2>
+        <p>A small, transparent stack: a Python model served through a fast API and a lightweight web page.</p>
+      </div>
+      <div class="tech-list">
+        <div class="tech-item"><h3>Python</h3><p>The language behind data preparation, training and the API.</p></div>
+        <div class="tech-item"><h3>Pandas</h3><p>Used to load, clean and shape the used car dataset.</p></div>
+        <div class="tech-item"><h3>Scikit-learn</h3><p>Provides the preprocessing steps and the model.</p></div>
+        <div class="tech-item"><h3>Linear Regression</h3><p>The algorithm that learns how each feature relates to price.</p></div>
+        <div class="tech-item"><h3>Machine Learning Pipeline</h3><p>Chains encoding and prediction so new inputs are treated exactly like training data.</p></div>
+        <div class="tech-item"><h3>FastAPI</h3><p>Receives your details and returns the predicted price as JSON.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="wrap footer-inner">
+    <a class="brand" href="#top">Ford Price Intelligence</a>
+    <p>A machine learning project that estimates used Ford prices from vehicle details. Estimates are informational only.</p>
+  </div>
+</footer>
+
+<script>
+/* ==========================================================
+   Ford Price Intelligence: frontend logic (vanilla JS)
+   ========================================================== */
+(() => {
+  'use strict';
+
+  /* ---------- CONFIG ---------- */
+  const API_URL = 'http://127.0.0.1:8000/predict'; // FastAPI endpoint (unchanged)
+  const REQUEST_TIMEOUT_MS = 15000;
+  const CURRENCY = 'GBP';           // dataset currency (UK listings)
+  const LOCALE = 'en-GB';
+
+  /* Categories: must match the values your model was trained on.
+     If your training data stored values with a leading space (e.g. " Focus"),
+     set this to true and the frontend will send them that way. */
+  const SEND_MODEL_WITH_LEADING_SPACE = false;
+
+  const MODELS = [
+    'Fiesta', 'Focus', 'Kuga', 'EcoSport', 'C-MAX', 'Ka+', 'Mondeo', 'B-MAX',
+    'S-MAX', 'Grand C-MAX', 'Galaxy', 'Edge', 'KA', 'Puma', 'Tourneo Custom',
+    'Grand Tourneo Connect', 'Mustang', 'Tourneo Connect', 'Fusion',
+    'Streetka', 'Ranger', 'Escort', 'Transit Tourneo'
+  ];
+  const TRANSMISSIONS = ['Manual', 'Automatic', 'Semi-Auto'];
+  const FUEL_TYPES = ['Petrol', 'Diesel', 'Hybrid', 'Electric', 'Other'];
+
+  /* Numeric validation rules. Min/max are sanity limits, not model limits. */
+  const CURRENT_YEAR = new Date().getFullYear();
+  const RULES = {
+    year:       { label: 'Manufacturing year', min: 1990, max: CURRENT_YEAR, integer: true },
+    mileage:    { label: 'Mileage',            min: 0,    max: 500000,       integer: true },
+    engineSize: { label: 'Engine size',        min: 0,    max: 8,            integer: false },
+    tax:        { label: 'Road tax',           min: 0,    max: 2000,         integer: false },
+    mpg:        { label: 'MPG',                min: 1,    max: 500,          integer: false }
+  };
+
+  /* ---------- DOM ---------- */
+  const $ = (id) => document.getElementById(id);
+  const form = $('predict-form');
+  const submitBtn = $('submit-btn');
+  const submitLabel = $('submit-label');
+  const alertBox = $('form-alert');
+  const alertTitle = $('alert-title');
+  const alertMsg = $('alert-message');
+  const formPanel = $('form-panel');
+  const resultBox = $('result');
+  const resultPrice = $('result-price');
+  const resultSummary = $('result-summary');
+  const resetBtn = $('reset-btn');
+
+  /* ---------- HELPERS ---------- */
+  const fillSelect = (id, values) => {
+    const select = $(id);
+    values.forEach((v) => {
+      const opt = document.createElement('option');
+      opt.value = v;
+      opt.textContent = v;
+      select.appendChild(opt);
+    });
+  };
+
+  const formatPrice = (n) =>
+    new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
+  const formatNumber = (n) => new Intl.NumberFormat(LOCALE).format(n);
+
+  const setFieldError = (name, message) => {
+    const field = $(name).closest('.field');
+    $(`${name}-error`).textContent = message || '';
+    field.classList.toggle('invalid', Boolean(message));
+    $(name).setAttribute('aria-invalid', message ? 'true' : 'false');
+  };
+
+  const showAlert = (title, message) => {
+    alertTitle.textContent = title;
+    alertMsg.textContent = message;
+    alertBox.classList.add('show');
+  };
+  const hideAlert = () => alertBox.classList.remove('show');
+
+  const setLoading = (loading) => {
+    submitBtn.disabled = loading;
+    submitBtn.classList.toggle('is-loading', loading);
+    submitBtn.setAttribute('aria-busy', String(loading));
+    submitLabel.textContent = loading ? 'Calculating estimate…' : 'Predict Car Price';
+  };
+
+  /* ---------- VALIDATION ---------- */
+  function validate() {
+    let firstInvalid = null;
+    const values = {};
+
+    // Selects
+    [['model', 'a car model'], ['transmission', 'a transmission'], ['fuelType', 'a fuel type']].forEach(([name, text]) => {
+      const v = $(name).value;
+      if (!v) {
+        setFieldError(name, `Please select ${text}.`);
+        firstInvalid = firstInvalid || $(name);
+      } else {
+        setFieldError(name, '');
+        values[name] = v;
+      }
+    });
+
+    // Numbers
+    Object.entries(RULES).forEach(([name, rule]) => {
+      const input = $(name);
+      const raw = input.value.trim();
+      const num = Number(raw);
+      let error = '';
+
+      if (raw === '' || Number.isNaN(num)) error = `Enter the ${rule.label.toLowerCase()}.`;
+      else if (rule.integer && !Number.isInteger(num)) error = 'Use a whole number.';
+      else if (num < rule.min || num > rule.max)
+        error = `${rule.label} must be between ${formatNumber(rule.min)} and ${formatNumber(rule.max)}.`;
+
+      setFieldError(name, error);
+      if (error) firstInvalid = firstInvalid || input;
+      else values[name] = num;
+    });
+
+    if (firstInvalid) firstInvalid.focus();
+    return firstInvalid ? null : values;
+  }
+
+  /* ---------- API ---------- */
+  async function requestPrediction(values) {
+    // JSON keys match the backend exactly.
+    const payload = {
+      year: values.year,
+      mileage: values.mileage,
+      tax: values.tax,
+      mpg: values.mpg,
+      engineSize: values.engineSize,
+      model: SEND_MODEL_WITH_LEADING_SPACE ? ` ${values.model}` : values.model,
+      transmission: values.transmission,
+      fuelType: values.fuelType
+    };
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const body = await res.json();
+          detail = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail || body);
+        } catch (_) { /* response was not JSON */ }
+        const err = new Error(detail || `The server responded with status ${res.status}.`);
+        err.status = res.status;
+        throw err;
+      }
+
+      const data = await res.json();
+      const price = Number(data.predicted_price);
+      if (!Number.isFinite(price)) throw new Error('The server returned an unexpected response.');
+      return price;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function describeError(err) {
+    if (err.name === 'AbortError')
+      return ['Request timed out', 'The server took too long to respond. Check that the backend is running and try again.'];
+    if (err.status === 422)
+      return ['Some details were not accepted', `The server could not read one of the values. ${err.message}`];
+    if (err.status)
+      return ['The server returned an error', err.message];
+    return ['Cannot reach the prediction server',
+      `Make sure the FastAPI backend is running at ${API_URL.replace('/predict', '')} and that CORS allows this page, then try again.`];
+  }
+
+  /* ---------- RESULT ---------- */
+  function showResult(price, v) {
+    resultPrice.textContent = formatPrice(price);
+
+    const rows = [
+      ['Model', v.model],
+      ['Year', v.year],
+      ['Mileage', `${formatNumber(v.mileage)} miles`],
+      ['Engine size', `${v.engineSize.toFixed(1)} L`],
+      ['Transmission', v.transmission],
+      ['Fuel type', v.fuelType],
+      ['Road tax', formatPrice(v.tax)],
+      ['Fuel economy', `${v.mpg} MPG`]
+    ];
+    resultSummary.replaceChildren();
+    rows.forEach(([k, val]) => {
+      const row = document.createElement('div');
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = k;
+      dd.textContent = String(val);
+      row.append(dt, dd);
+      resultSummary.appendChild(row);
+    });
+
+    formPanel.style.display = 'none';
+    resultBox.classList.add('show');
+    resultBox.focus({ preventScroll: true });
+    resultBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function resetToForm() {
+    resultBox.classList.remove('show');
+    formPanel.style.display = '';
+    form.reset();
+    ['model', 'year', 'mileage', 'engineSize', 'tax', 'mpg', 'transmission', 'fuelType'].forEach((n) => setFieldError(n, ''));
+    hideAlert();
+    $('estimate').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('model').focus({ preventScroll: true });
+  }
+
+  /* ---------- EVENTS ---------- */
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideAlert();
+
+    const values = validate();
+    if (!values) return;
+
+    setLoading(true);
+    try {
+      const price = await requestPrediction(values);
+      showResult(price, values);
+    } catch (err) {
+      const [title, message] = describeError(err);
+      showAlert(title, message);
+      alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  // Clear a field's error as soon as the user edits it.
+  form.addEventListener('input', (e) => {
+    if (e.target.name) setFieldError(e.target.name, '');
+  });
+  form.addEventListener('change', (e) => {
+    if (e.target.name) setFieldError(e.target.name, '');
+  });
+
+  resetBtn.addEventListener('click', resetToForm);
+
+  /* ---------- INIT ---------- */
+  fillSelect('model', MODELS);
+  fillSelect('transmission', TRANSMISSIONS);
+  fillSelect('fuelType', FUEL_TYPES);
+  $('year').max = CURRENT_YEAR;
+})();
+</script>
+</body>
+</html>
